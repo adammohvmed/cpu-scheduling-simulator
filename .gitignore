@@ -1,0 +1,16 @@
+scheduler
+scheduler.exe
+source
+source.exe
+*.exe
+*.o
+*.obj
+*.out
+*.pdb
+*.ilk
+build/
+
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

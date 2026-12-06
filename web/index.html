@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ak҉r0nyx · CPU Scheduling Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="matrixBg" class="matrix-bg" aria-hidden="true"></canvas>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CPU</div>
+        <div>
+          <h1>CPU Scheduling Simulator</h1>
+          <p class="subtitle">Single-CPU · Discrete-Time Engine</p>
+        </div>
+      </div>
+
+      <nav class="topbar-actions" aria-label="Primary actions">
+        <div class="segmented-tabs" role="tablist" aria-label="Simulator view">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-view="simulate">Simulate</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-view="compare">Compare All</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-view="reference">Rules</button>
+        </div>
+        <button id="themeToggle" class="btn btn-ghost" type="button" title="Toggle dark/light theme" aria-label="Toggle theme">
+          <span id="themeIcon">☀</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero-banner" aria-label="Brand header">
+    <div class="hero-inner">
+      <h2 class="hero-title">Ak҉r0nyx</h2>
+      <p class="hero-tagline">CPU Scheduling Simulator · Built by Ak҉r0nyx</p>
+    </div>
+  </section>
+
+  <main class="container">
+    <section id="view-simulate" class="view active">
+      <div class="workspace-grid">
+        <aside class="panel config-panel">
+          <div class="panel-header">
+            <h2>Configuration</h2>
+            <div class="preset-wrap">
+              <label for="presetSelect" class="sr-only">Load preset dataset</label>
+              <select id="presetSelect" class="select-sm">
+                <option value="">Load example dataset…</option>
+                <option value="run1">Run 1 — Dataset A · FCFS</option>
+                <option value="run2">Run 2 — Dataset B · SJF (Idle &amp; Ties)</option>
+                <option value="run3">Run 3 — Dataset A · SRTF (Preemptive)</option>
+                <option value="run4">Run 4 — Dataset B · PRIO</option>
+                <option value="run5">Run 5 — Dataset A · PRIOP (Preemptive)</option>
+                <option value="run6">Run 6 — Dataset B · RR (q = 2)</option>
+                <option value="run7">Run 7 — Dataset C · RR (q = 3)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="algoSelect">Scheduling Algorithm</label>
+            <div class="algo-row">
+              <select id="algoSelect" class="input">
+                <option value="FCFS">FCFS — First Come First Serve (Non-preemptive)</option>
+                <option value="SJF">SJF — Shortest Job First (Non-preemptive)</option>
+                <option value="SRTF">SRTF — Shortest Remaining Time First (Preemptive)</option>
+                <option value="PRIO">PRIO — Priority Scheduling (Non-preemptive)</option>
+                <option value="PRIOP">PRIOP — Priority Scheduling (Preemptive)</option>
+                <option value="RR">RR — Round Robin (Time Quantum)</option>
+              </select>
+              <div id="quantumWrap" class="quantum-wrap hidden">
+                <label for="quantumInput" class="quantum-label">q</label>
+                <input id="quantumInput" class="input input-num" type="number" min="1" step="1" value="2" title="Round Robin Time Quantum" />
+              </div>
+            </div>
+            <p id="algoHint" class="field-hint"></p>
+          </div>
+
+          <div class="input-mode-bar">
+            <span class="field-label">Processes (<span id="procCountBadge">0</span>)</span>
+            <div class="mode-pills" role="group" aria-label="Input mode">
+              <button type="button" class="pill-btn active" data-input-mode="table">Table</button>
+              <button type="button" class="pill-btn" data-input-mode="raw">Raw Stdin</button>
+            </div>
+          </div>
+
+          <div id="validationAlert" class="alert alert-error hidden" role="alert"></div>
+          <div id="tableModePane">
+            <div class="proc-table-wrap">
+              <table class="proc-edit-table">
+                <thead>
+                  <tr>
+                    <th>PID</th>
+                    <th>Arrival</th>
+                    <th>Burst</th>
+                    <th>Priority</th>
+                    <th aria-label="Remove"></th>
+                  </tr>
+                </thead>
+                <tbody id="procEditBody"></tbody>
+              </table>
+            </div>
+            <div class="table-actions">
+              <button id="addProcBtn" type="button" class="btn btn-secondary btn-sm">+ Add Process</button>
+              <button id="randomBtn" type="button" class="btn btn-ghost btn-sm">Randomize</button>
+              <button id="clearBtn" type="button" class="btn btn-ghost btn-sm">Clear</button>
+            </div>
+          </div>
+          <div id="rawModePane" class="hidden">
+            <textarea id="rawInputArea" class="raw-textarea" rows="10" spellcheck="false" aria-label="Raw stdin input"></textarea>
+            <div class="table-actions">
+              <button id="applyRawBtn" type="button" class="btn btn-secondary btn-sm">Apply Stdin</button>
+              <button id="downloadInputBtn" type="button" class="btn btn-ghost btn-sm">Download .txt</button>
+            </div>
+          </div>
+
+          <div class="run-bar">
+            <button id="runBtn" type="button" class="btn btn-primary btn-full">Run Simulation</button>
+          </div>
+        </aside>
+        <div class="results-column">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Avg Turnaround</span>
+              <strong id="kpiTurnaround" class="kpi-value">—</strong>
+              <span class="kpi-sub">time units</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Avg Waiting</span>
+              <strong id="kpiWaiting" class="kpi-value">—</strong>
+              <span class="kpi-sub">time units</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">CPU Utilization</span>
+              <strong id="kpiUtil" class="kpi-value">—</strong>
+              <span id="kpiUtilSub" class="kpi-sub">busy / total</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Makespan</span>
+              <strong id="kpiMakespan" class="kpi-value">—</strong>
+              <span id="kpiThroughputSub" class="kpi-sub">throughput</span>
+            </div>
+          </div>
+          <section class="panel">
+            <div class="panel-header">
+              <div class="gantt-title-group">
+                <h2>Gantt Timeline</h2>
+                <span id="algoBadge" class="badge">FCFS</span>
+              </div>
+              <div class="playback-controls">
+                <button id="stepResetBtn" class="btn btn-icon" type="button" title="Reset to t = 0" aria-label="Reset playback">⏮</button>
+                <button id="stepBackBtn" class="btn btn-icon" type="button" title="Step back 1 unit" aria-label="Step back">◀</button>
+                <button id="playPauseBtn" class="btn btn-secondary btn-sm" type="button">▶ Play</button>
+                <button id="stepFwdBtn" class="btn btn-icon" type="button" title="Step forward 1 unit" aria-label="Step forward">▶</button>
+                <button id="stepEndBtn" class="btn btn-icon" type="button" title="Jump to end" aria-label="Jump to end">⏭</button>
+                <select id="speedSelect" class="select-sm" title="Playback speed" aria-label="Playback speed">
+                  <option value="650">0.5×</option>
+                  <option value="350" selected>1×</option>
+                  <option value="160">2×</option>
+                  <option value="70">4×</option>
+                </select>
+              </div>
+            </div>
+            <div class="step-inspector">
+              <div class="step-stat">
+                <span class="step-key">Time</span>
+                <strong id="stepTime" class="mono">t = 0</strong>
+              </div>
+              <div class="step-stat">
+                <span class="step-key">CPU</span>
+                <strong id="stepCpu" class="mono">—</strong>
+              </div>
+              <div class="step-stat step-stat-wide">
+                <span class="step-key" id="readyQueueLabel">Ready Queue</span>
+                <div id="stepReadyQueue" class="queue-chips"></div>
+              </div>
+            </div>
+
+            <div class="scrubber-row">
+              <input id="timeScrubber" type="range" min="0" max="0" value="0" aria-label="Timeline scrubber" />
+            </div>
+
+            <div class="gantt-scroll">
+              <div id="ganttChart" class="gantt-chart" role="img" aria-label="CPU Gantt chart"></div>
+              <div id="ganttAxis" class="gantt-axis"></div>
+            </div>
+            <div id="ganttLegend" class="gantt-legend"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Process Metrics <span class="muted-note">(sorted lexicographically by PID)</span></h2>
+            </div>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>PID</th>
+                    <th class="num">Arrival</th>
+                    <th class="num">Burst</th>
+                    <th class="num">Priority</th>
+                    <th class="num">Start</th>
+                    <th class="num">Finish</th>
+                    <th class="num">Turnaround</th>
+                    <th class="num">Waiting</th>
+                    <th>Progress</th>
+                  </tr>
+                </thead>
+                <tbody id="metricsTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Standard Output <span class="muted-note">(matches <code>source.cpp</code>)</span></h2>
+              <div class="table-actions">
+                <button id="copyOutputBtn" type="button" class="btn btn-secondary btn-sm">Copy Output</button>
+              </div>
+            </div>
+            <pre id="cliOutput" class="cli-output"></pre>
+          </section>
+        </div>
+      </div>
+    </section>
+    <section id="view-compare" class="view hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Compare All Six Algorithms</h2>
+            <p class="muted-note">Runs FCFS, SJF, SRTF, PRIO, PRIOP, and RR on the current process set.</p>
+          </div>
+          <div class="algo-row">
+            <label for="compareQuantum" class="field-label" style="margin:0;">RR Quantum:</label>
+            <input id="compareQuantum" class="input input-num" type="number" min="1" step="1" value="2" />
+            <button id="refreshCompareBtn" class="btn btn-primary btn-sm" type="button">Recalculate</button>
+          </div>
+        </div>
+
+        <div id="compareError" class="alert alert-error hidden"></div>
+
+        <div class="data-table-wrap">
+          <table class="data-table compare-table">
+            <thead>
+              <tr>
+                <th>Algorithm</th>
+                <th>Type</th>
+                <th class="num">Avg Turnaround</th>
+                <th class="num">Avg Waiting</th>
+                <th class="num">CPU Util</th>
+                <th class="num">Makespan</th>
+                <th class="num">Segments</th>
+                <th>Mini Gantt Timeline</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="view-reference" class="view hidden">
+      <div class="ref-grid">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Scheduling &amp; Tie-Breaking Rules</h2>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Algorithm</th>
+                  <th>Preemptive</th>
+                  <th>Selection Key</th>
+                  <th>Tie-Breaking Order</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>FCFS</code></td>
+                  <td>No</td>
+                  <td>Earliest arrival</td>
+                  <td>Smaller PID (lexicographical)</td>
+                </tr>
+                <tr>
+                  <td><code>SJF</code></td>
+                  <td>No</td>
+                  <td>Shortest original burst</td>
+                  <td>Earlier arrival → smaller PID</td>
+                </tr>
+                <tr>
+                  <td><code>SRTF</code></td>
+                  <td>Yes (1-unit tick)</td>
+                  <td>Shortest remaining time</td>
+                  <td>Earlier arrival → smaller PID</td>
+                </tr>
+                <tr>
+                  <td><code>PRIO</code></td>
+                  <td>No</td>
+                  <td>Lowest priority value</td>
+                  <td>Earlier arrival → smaller PID</td>
+                </tr>
+                <tr>
+                  <td><code>PRIOP</code></td>
+                  <td>Yes (1-unit tick)</td>
+                  <td>Lowest priority value</td>
+                  <td>Earlier arrival → smaller PID</td>
+                </tr>
+                <tr>
+                  <td><code>RR &lt;q&gt;</code></td>
+                  <td>Time slice <code>q</code></td>
+                  <td>FIFO ready queue</td>
+                  <td>Simultaneous arrivals: smaller PID first; arrivals at slice end queued before re-enqueuing</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="assumptions-list">
+            <li>Single CPU, integer time units, one CPU burst per process, zero context-switch overhead, no I/O blocking.</li>
+            <li>PIDs use ASCII lexicographical ordering (<code>P1 &lt; P10 &lt; P2</code>).</li>
+            <li>Lower priority integer represents higher priority.</li>
+            <li>Idle intervals are shown explicitly whenever no unfinished process has arrived.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="ganttTooltip" class="tooltip hidden" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
