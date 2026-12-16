@@ -15,14 +15,14 @@ A C++17 command-line scheduler **plus** a zero-dependency interactive web simula
 
 </div>
 
-> Built solo by **Ak҉r0nyx** ([@adammohvmed-blip](https://github.com/adammohvmed-blip)) — a personal project.
+> Built solo by **Ak҉r0nyx** ([@adammohvmed](https://github.com/adammohvmed)) — a personal project.
 
 ## ⚡ Quick Start
 
 **Web simulator** — no install, no build (open `web/index.html` in your browser):
 
 ```bash
-git clone https://github.com/adammohvmed-blip/cpu-scheduling-simulator.git
+git clone https://github.com/adammohvmed/cpu-scheduling-simulator.git
 cd cpu-scheduling-simulator
 ```
 
@@ -415,7 +415,7 @@ Average Waiting Time = 5.80
 
 ## 🌐 Host the web simulator on GitHub Pages (optional)
 
-Repo **Settings → Pages → Deploy from a branch → `main` / `/ (root)`**. The simulator will then be live at `https://adammohvmed-blip.github.io/cpu-scheduling-simulator/web/`.
+Repo **Settings → Pages → Deploy from a branch → `main` / `/ (root)`**. The simulator will then be live at `https://adammohvmed.github.io/cpu-scheduling-simulator/web/`.
 
 ## 📄 License
 
